@@ -16,6 +16,7 @@ docs/captura.png  captura de la app en el móvil
 
 ## Arranque rápido
 
+- **Publicada**: https://marcelgb-dev.github.io/triominos-cheater/
 - **Solo el archivo**: abre `index.html` en el navegador (móvil u ordenador). No necesita red.
 - **Servirlo al móvil**: `scripts/serve.sh` (o `npm run serve`) levanta un `http.server` de
   Python en el puerto 8080 (admite otro: `scripts/serve.sh 9000`) y lista las direcciones de
