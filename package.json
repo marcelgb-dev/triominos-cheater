@@ -5,9 +5,11 @@
   "description": "Asistente para Tri-Ominos: qué piezas de tu mano encajan y dónde (app de un solo archivo HTML).",
   "scripts": {
     "test": "node tests/qa.js",
+    "qa:browser": "node tests/browser-qa.js",
     "serve": "bash scripts/serve.sh"
   },
   "devDependencies": {
-    "jsdom": "^31.3.0"
+    "jsdom": "^31.3.0",
+    "puppeteer-core": "^26.3.0"
   }
 }

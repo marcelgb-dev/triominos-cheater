@@ -8,10 +8,13 @@ Es **un solo archivo**: `index.html` (sin dependencias, sin instalación, sin re
 Funciona en el navegador del móvil (se puede añadir a la pantalla de inicio) y en escritorio.
 
 ```
-index.html        la app (HTML + CSS + JS en un archivo)
-scripts/serve.sh  levanta un servidor HTTP local para abrirla desde el móvil
-tests/qa.js       20 pruebas de reglas y UI con jsdom
-docs/captura.png  captura de la app en el móvil
+index.html              la app (HTML + CSS + JS en un archivo)
+scripts/serve.sh        servidor HTTP local para abrirla desde el móvil
+tests/qa.js             20 pruebas de reglas y UI con jsdom
+tests/browser-qa.js     humo en Chromium real (puppeteer-core)
+AGENTS.md               mapa del código, modelo de datos e invariantes para continuar
+docs/DECISIONES.md      decisiones de reglas y de interfaz, con su motivo
+docs/captura.png        captura de la app en el móvil
 ```
 
 ## Arranque rápido
@@ -86,11 +89,21 @@ docs/captura.png  captura de la app en el móvil
   los triples delante (555→000) y el resto después, botón «7 al azar» (7 piezas distintas, sin
   tocar las del tablero, deshacer en un paso, y aviso cuando no quedan piezas),
   jugar desde la mano, quitar pieza, editar mano, nueva partida y persistencia.
-- Durante el desarrollo se hizo además un QA en **Chromium real** (tiempos de pulsación, layout
-  a 390×844, zoom) con puppeteer-core, fuera del repo. Aviso aprendido ahí: **no** usar
-  `setPointerCapture` en `pointerdown` sobre el `<svg>`, redirige el `click` al propio `<svg>`
-  y las casillas dejan de responder.
+- `tests/browser-qa.js` — humo en **Chromium real** (layout a 390×844, teclado, jugar,
+  girar, selector, puente, zoom) con puppeteer-core:
+  ```sh
+  npm install
+  CHROME=/ruta/a/chrome npm run qa:browser     # APP_URL=... para probar contra un servidor
+  ```
+  Aviso aprendido ahí: **no** usar `setPointerCapture` en `pointerdown` sobre el `<svg>`,
+  redirige el `click` al propio `<svg>` y las casillas dejan de responder.
 - `scripts/serve.sh` sirve también la carpeta del repo; no expone nada más que estos archivos.
+
+## Documentación para continuar
+
+- `AGENTS.md` — mapa de `index.html`, modelo de datos e invariantes, trampas, receta para
+  añadir algo.
+- `docs/DECISIONES.md` — cada decisión de regla o de interfaz y su motivo.
 
 ## Licencia
 
