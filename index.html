@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Dominó triangular · asistente</title>
+<style>
+  :root{
+    --bg:#14110f; --panel:#1c1815; --panel2:#251f1a; --line:#342c25;
+    --ink:#f2ead6; --muted:#9d9389;
+    --tile:#f2ead6; --tile-edge:#cdbf9f; --ink-blue:#1d49c2; --brass:#b58a4a;
+    --amber:#e8b23a; --ok:#57d68b; --danger:#f07a6a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    display:flex; flex-direction:column; overflow:hidden;
+    -webkit-tap-highlight-color:transparent; user-select:none;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  [hidden]{display:none !important}
+
+  /* ---- top bar ---- */
+  #bar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+  .mark{width:30px;height:30px;color:var(--amber);flex:none}
+  .brandtext{min-width:0;overflow:hidden}
+  h1{font-size:14px;line-height:1.15;margin:0;letter-spacing:.01em;white-space:nowrap}
+  #status{margin:2px 0 0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar-actions{display:flex;gap:6px;flex:none}
+  .icon{width:34px;height:34px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:16px;line-height:1;display:grid;place-items:center}
+  .icon:active{background:#2f2822}
+  .icon:disabled{opacity:.35}
+
+  /* ---- board ---- */
+  #stage{position:relative;flex:1;min-height:0;background:radial-gradient(120% 90% at 50% 40%, #1b1612 0%, var(--bg) 70%)}
+  #board{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .cell-empty{fill:rgba(242,234,214,.02);stroke:rgba(242,234,214,.22);stroke-width:1.6;stroke-dasharray:5 5;stroke-linejoin:round;cursor:pointer}
+  .cell-empty.bridge{stroke-dasharray:2 5;stroke:rgba(242,234,214,.34)}
+  .cell-empty.picked{stroke:var(--ink);stroke-dasharray:none}
+  .cell-target{fill:rgba(87,214,139,.14);stroke:var(--ok);stroke-width:2.6;stroke-linejoin:round;cursor:pointer}
+  .cell-placed{fill:var(--tile);stroke:var(--tile-edge);stroke-width:1.6;stroke-linejoin:round;cursor:pointer}
+  .num{font:700 19px/1 ui-sans-serif,system-ui,sans-serif;fill:var(--ink-blue);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+  .num.ghost{fill:var(--ok);opacity:.9}
+  .pin{fill:var(--brass);pointer-events:none}
+  .open{stroke:var(--amber);stroke-width:5.5;stroke-linecap:round;opacity:.95;pointer-events:none}
+
+  /* ---- hand ---- */
+  #handbar{background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));max-height:34vh;display:flex;flex-direction:column;gap:8px}
+  .hand-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .hand-title{font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+  .hand-title b{color:var(--ink);font-weight:600}
+  .hand-actions{display:flex;gap:6px}
+  .mini{font-size:12px;padding:6px 10px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
+  .mini.primary{background:var(--ink);color:#14110f;border-color:var(--ink);font-weight:600}
+  .hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;overflow:auto;min-height:58px;align-content:start}
+  .hand-tile{position:relative;padding:4px 4px 2px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+  .hand-tile.sel{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok), 0 0 18px rgba(87,214,139,.25)}
+  .hand-tile .glyph{width:100%;height:auto;display:block}
+  .hand-tile .dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--ok)}
+  .hand-tile .x{position:absolute;top:0;right:0;width:20px;height:20px;border-radius:0 12px 0 10px;background:var(--danger);color:#14110f;font-size:11px;display:grid;place-items:center;font-weight:700}
+  .hand-empty{grid-column:1/-1;color:var(--muted);font-size:13px;padding:10px 2px}
+  .glyph .g-body{fill:var(--tile);stroke:var(--tile-edge);stroke-width:2.2;stroke-linejoin:round}
+  .glyph .g-pin{fill:var(--brass)}
+  .glyph .g-num{font:700 15px/1 ui-sans-serif,system-ui,sans-serif;fill:var(--ink-blue);text-anchor:middle;dominant-baseline:central}
+
+  /* ---- sheet ---- */
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));max-height:72vh;overflow:auto;box-shadow:0 -18px 40px rgba(0,0,0,.5)}
+  .sheet h2{margin:0 0 4px;font-size:16px}
+  .sub{margin:0 0 12px;font-size:12.5px;color:var(--muted)}
+  .warn{color:var(--danger);font-size:13px}
+  .cand{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin:10px 0 14px}
+  .cand .cap{grid-column:1/-1;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:4px 0 -2px}
+  .cand .cap:first-child{margin-top:0}
+  .cand-btn{padding:5px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+  .cand-btn .glyph{width:100%;height:auto;display:block}
+  .close{margin-top:6px;padding:10px 14px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);width:100%}
+  .danger{padding:10px 14px;border-radius:11px;background:var(--danger);color:#14110f;font-weight:600;flex:1}
+  .spin{margin-top:10px;width:100%;padding:11px 14px;border-radius:11px;border:1px solid var(--amber);color:var(--amber);background:transparent;font-weight:600;letter-spacing:.02em}
+  .row{display:flex;gap:8px;margin-top:10px}
+  .row .close{width:auto;flex:0 0 auto}
+  .slots{display:grid;grid-template-columns:54px 54px;gap:8px 22px;justify-content:center;margin:8px 0 12px}
+  .slot.s0{grid-column:1/3;justify-self:center}
+  .slot{width:54px;height:54px;border-radius:14px;border:1.5px dashed var(--line);display:grid;place-items:center;font-size:24px;font-weight:700;color:var(--muted)}
+  .slot.on{border-style:solid;border-color:var(--ink);color:var(--ink);background:var(--panel2)}
+  .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .key{padding:14px 0;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:19px;font-weight:700}
+  .key.ghost{font-size:16px;font-weight:400}
+  .sheet ol{margin:8px 0 10px;padding-left:18px;font-size:13.5px;line-height:1.5}
+  .sheet li{margin-bottom:6px}
+  .toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:40;background:#2f2822;border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap}
+</style>
+</head>
+<body>
+<header id="bar">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20H2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="15" r="1.4" fill="currentColor"/></svg>
+    <div class="brandtext">
+      <h1>Dominó triangular</h1>
+      <p id="status">…</p>
+    </div>
+  </div>
+  <div class="bar-actions">
+    <button id="btn-help" class="icon" aria-label="Ayuda">?</button>
+    <button id="btn-undo" class="icon" aria-label="Deshacer">↶</button>
+    <button id="btn-center" class="icon" aria-label="Centrar">◎</button>
+    <button id="btn-new" class="icon" aria-label="Nueva partida">⟲</button>
+  </div>
+</header>
+
+<main id="stage">
+  <svg id="board" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+</main>
+
+<section id="handbar">
+  <div class="hand-head">
+    <div class="hand-title">Tu mano <b id="handcount">0</b></div>
+    <div class="hand-actions">
+      <button id="btn-edit" class="mini">Editar</button>
+      <button id="btn-demo" class="mini" aria-label="Añadir 7 piezas al azar">7 al azar</button>
+      <button id="btn-add" class="mini primary" aria-label="Añadir pieza a tu mano">+ Pieza</button>
+    </div>
+  </div>
+  <div id="hand" class="hand"></div>
+</section>
+
+<div id="scrim" class="scrim" hidden></div>
+<section id="sheet" class="sheet" hidden></section>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================================================================== *
+ *  Tri-Ominos assistant. Pure rules engine + a small DOM layer.      *
+ *  Board = map cell -> { id, at } where `at` maps "i,j" corner to    *
+ *  the number printed there. Matching a tile only needs the numbers  *
+ *  on the two shared corners of an edge.                             *
+ * ================================================================== */
+
+/* ---------- triangular lattice ---------- */
+
+const SQ3 = Math.sqrt(3) / 2;
+const S = 72;                       // triangle side, SVG user units
+const MIN_W = 170, MAX_W = 1500;    // zoom limits (visible width)
+
+// Two flips of an equilateral triangle on the lattice.
+//   t = 0: base on top, apex down
+//   t = 1: apex on top, base at the bottom
+function cellKey(t, i, j){ return t + ':' + i + ':' + j; }
+function parseKey(k){ const p = k.split(':'); return [ +p[0], +p[1], +p[2] ]; }
+function vkey(v){ return v[0] + ',' + v[1]; }
+function px(v){ return [ (v[0] + v[1] / 2) * S, v[1] * SQ3 * S ]; }
+
+function cellVerts(t, i, j){
+  return t === 0
+    ? [[i, j], [i + 1, j], [i, j + 1]]
+    : [[i + 1, j], [i, j + 1], [i + 1, j + 1]];
+}
+
+// The 6 cells that contain lattice vertex v.
+function cellsAtVertex(v){
+  const a = v[0], b = v[1];
+  return [
+    cellKey(0, a, b), cellKey(0, a - 1, b), cellKey(0, a, b - 1),
+    cellKey(1, a - 1, b), cellKey(1, a, b - 1), cellKey(1, a - 1, b - 1)
+  ];
+}
+
+// Neighbour across each of the 3 edges, in the same order as the edges
+// [v0-v1, v0-v2, v1-v2], plus the cells that touch this one at a single
+// corner (grouped per vertex). Precomputed once per cell key.
+const INFO = new Map();
+function info(key){
+  const hit = INFO.get(key);
+  if (hit) return hit;
+  const [t, i, j] = parseKey(key);
+  const verts = cellVerts(t, i, j);
+  const nbs = t === 0
+    ? [ cellKey(1, i, j - 1), cellKey(1, i - 1, j), cellKey(1, i, j) ]
+    : [ cellKey(0, i, j), cellKey(0, i + 1, j), cellKey(0, i, j + 1) ];
+  const edges = [
+    [verts[0], verts[1], nbs[0]],
+    [verts[0], verts[2], nbs[1]],
+    [verts[1], verts[2], nbs[2]]
+  ];
+  const near = new Set([key, ...nbs]);
+  const corner = verts.map(v => cellsAtVertex(v).filter(ck => !near.has(ck)));
+  // Vertex indices in clockwise screen order (y grows downwards): flip 0
+  // lists its corners clockwise already, flip 1 counter-clockwise. A tile
+  // has ONE printed face, so "clockwise" is what fixes its orientation.
+  const cwIdx = t === 0 ? [0, 1, 2] : [0, 2, 1];
+  const cwVs = cwIdx.map(k => verts.map(vkey)[k]);
+  const c = { key, t, i, j, verts, vs: verts.map(vkey), edges, corner, cwIdx, cwVs };
+  INFO.set(key, c);
+  return c;
+}
+
+function cellPath(ci){
+  return ci.verts.map((v, idx) => {
+    const p = px(v);
+    return (idx ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2);
+  }).join(' ') + 'Z';
+}
+
+function centroidOf(key){
+  const ci = info(key);
+  const a = px(ci.verts[0]), b = px(ci.verts[1]), c = px(ci.verts[2]);
+  return [ (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3 ];
+}
+
+/* ---------- the 56 tiles (multisets of 3 corners, values 0..5) ---------- */
+
+const TILES = [];
+for (let a = 0; a < 6; a++)
+  for (let b = a; b < 6; b++)
+    for (let c = b; c < 6; c++)
+      TILES.push({ id: '' + a + b + c, nums: [a, b, c] });
+const BY_ID = new Map(TILES.map(t => [t.id, t]));
+
+/* ---------- state ---------- */
+
+const STORE_KEY = 'dominero.v1';
+const STORE_V = 2;                     // v2: hand tiles keep the typed order
+// board: cell -> {id, at}; hand: sorted tile ids; arr: id -> [top, bottom-left,
+// bottom-right] exactly as the user typed the tile (its printed clockwise
+// reading is derived from this: see cwOptions / cwFromArr).
+let state = { board: {}, hand: [], arr: {} };
+let ui = { selected: null, editHand: false, sheet: null };
+let history = [];
+let entry = [];                        // digits typed in the "add tile" sheet
+let toastTimer = null;
+
+function persist(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: STORE_V, state })); } catch (e) {}
+}
+function snapshot(){
+  history.push(JSON.stringify(state));
+  if (history.length > 80) history.shift();
+}
+function emptyBoard(){ return Object.keys(state.board).length === 0; }
+
+/* ---------- rules ---------- */
+
+// Numbers forced on this cell's corners by placed neighbours.
+// `conflict` means two neighbours disagree on a shared corner.
+function constraints(key){
+  const ci = info(key);
+  const req = Object.create(null);
+  let conflict = false, hasNeighbor = false;
+  for (const [a, b, nk] of ci.edges) {
+    const n = state.board[nk];
+    if (!n) continue;
+    hasNeighbor = true;
+    for (const v of [a, b]) {
+      const k = vkey(v), num = n.at[k];
+      if (k in req && req[k] !== num) conflict = true;
+      req[k] = num;
+    }
+  }
+  return { req, conflict, hasNeighbor };
+}
+
+// Tiles have ONE printed face: a tile is a clockwise sequence of three
+// numbers, and the only free move is turning it (3 rotations). Flipping is
+// not possible, so 4-2-3 and 4-3-2 are different handedness.
+// On screen clockwise goes top -> bottom-right -> bottom-left, while the
+// hand glyph stores what the user tapped: [top, bottom-left, bottom-right].
+function normCw(a){
+  const r = [[a[0], a[1], a[2]], [a[1], a[2], a[0]], [a[2], a[0], a[1]]];
+  r.sort((x, y) => (x.join('') < y.join('') ? -1 : (x.join('') > y.join('') ? 1 : 0)));
+  return r[0];
+}
+function cwFromArr(a){ return normCw([a[0], a[2], a[1]]); }
+function rotationsOf(cw){
+  return [[cw[0], cw[1], cw[2]], [cw[1], cw[2], cw[0]], [cw[2], cw[0], cw[1]]];
+}
+
+// All distinct permutations of three values (used only for the initial
+// tile while its handedness is unknown, and for the raw candidates list).
+const PERM3 = [[0, 1, 2], [1, 2, 0], [2, 0, 1], [0, 2, 1], [2, 1, 0], [1, 0, 2]];
+function arrangements(nums){
+  const out = [], seen = new Set();
+  for (const p of PERM3) {
+    const arr = [nums[p[0]], nums[p[1]], nums[p[2]]];
+    const s = arr.join(',');
+    if (!seen.has(s)) { seen.add(s); out.push(arr); }
+  }
+  return out;
+}
+
+// Clockwise readings the tile may show. Known once the user typed it into
+// the hand (state.arr); before that we cannot know its handedness, so both
+// mirror readings are accepted.
+function cwOptions(id){
+  if (state.arr && state.arr[id]) return [cwFromArr(state.arr[id])];
+  const n = BY_ID.get(id).nums;
+  const a = normCw(n), b = normCw([n[0], n[2], n[1]]);
+  return a.join('') === b.join('') ? [a] : [a, b];
+}
+
+// House rule "puente": how many of this cell's corners touch a placed
+// tile that is NOT an edge neighbour (cells `corner[k]` only share the
+// vertex, never a side).
+function cornerHits(key){
+  const ci = info(key);
+  let hits = 0;
+  for (let k = 0; k < 3; k++)
+    if (ci.corner[k].some(nb => state.board[nb])) hits++;
+  return hits;
+}
+
+// Numbers printed at each vertex by the placed corner-neighbours of ci.
+function cornerNumbers(ci){
+  return ci.verts.map((v, k) => {
+    const vk = vkey(v), nums = [];
+    for (const ck of ci.corner[k]) {
+      const n = state.board[ck];
+      if (n) nums.push(n.at[vk]);
+    }
+    return nums;
+  });
+}
+
+function atFromCw(ci, arr){
+  const at = {};
+  ci.cwVs.forEach((vk, i) => { at[vk] = arr[i]; });
+  return at;
+}
+
+// Placement of tile `id` on cell `key`: { at, cw } or null if illegal.
+//   - with placed edge neighbours: every shared side must match;
+//   - on an empty board: free (the tile keeps its own clockwise reading);
+//   - otherwise (no side shared): house bridge rule — at least two corners
+//     must match numbers already touching that corner.
+// Only rotations of a clockwise reading are tried (no mirror) whenever the
+// handedness of the tile is known.
+function placement(key, id){
+  const ci = info(key);
+  const c = constraints(key);
+  if (c.conflict) return null;
+  const cands = [];
+  for (const cw of cwOptions(id)) for (let k = 0; k < 3; k++) {
+    cands.push({ cw: normCw(cw), arr: [cw[k], cw[(k + 1) % 3], cw[(k + 2) % 3]] });
+  }
+
+  if (!c.hasNeighbor) {
+    if (emptyBoard()) return { at: atFromCw(ci, cands[0].arr), cw: cands[0].cw };
+    // bridge
+    const touch = cornerNumbers(ci);
+    if (touch.filter(a => a.length).length < 2) return null;
+    let best = null, bestScore = 1;
+    for (const cand of cands) {
+      let score = 0;
+      for (let i = 0; i < 3; i++) {
+        const t = touch[ci.cwIdx[i]];
+        if (t.length && t.indexOf(cand.arr[i]) >= 0) score++;
+      }
+      if (score > bestScore) { bestScore = score; best = cand; }
+    }
+    if (!best) return null;
+    return { at: atFromCw(ci, best.arr), cw: best.cw };
+  }
+
+  // normal edge placement
+  for (const cand of cands) {
+    let ok = true;
+    for (let i = 0; i < 3; i++) {
+      const vk = ci.cwVs[i];
+      if (vk in c.req && c.req[vk] !== cand.arr[i]) { ok = false; break; }
+    }
+    if (ok) return { at: atFromCw(ci, cand.arr), cw: cand.cw };
+  }
+  return null;
+}
+
+function usedIds(){
+  const s = new Set();
+  for (const k in state.board) s.add(state.board[k].id);
+  return s;
+}
+
+// Empty cells where a tile can legally go: cells sharing an edge with the
+// board, plus "bridge" cells (no edge neighbour, >=2 corner contacts with
+// placed tiles — house rule). With an empty board: the 4-cell start patch.
+function frontier(){
+  const keys = Object.keys(state.board);
+  const out = new Set();
+  if (!keys.length) {
+    const k0 = cellKey(0, 0, 0);
+    out.add(k0);
+    for (const [, , nk] of info(k0).edges) out.add(nk);
+    return [...out];
+  }
+  for (const k of keys)
+    for (const [, , nk] of info(k).edges)
+      if (!state.board[nk]) out.add(nk);
+  const tried = new Set();
+  for (const k of keys) {
+    const ci = info(k);
+    for (let vi = 0; vi < 3; vi++) for (const ck of ci.corner[vi]) {
+      if (tried.has(ck)) continue;
+      tried.add(ck);
+      if (state.board[ck] || out.has(ck)) continue;
+      if (cornerHits(ck) >= 2) out.add(ck);
+    }
+  }
+  return [...out];
+}
+
+function candidates(key){
+  const used = usedIds();
+  const ci = info(key);
+  const out = [];
+  for (const t of TILES) {
+    if (used.has(t.id)) continue;
+    const p = placement(key, t.id);
+    if (!p) continue;
+    // glyph order of the tile as it would sit on this cell: [top, bl, br]
+    out.push({
+      id: t.id, nums: t.nums,
+      fit: [p.at[ci.cwVs[0]], p.at[ci.cwVs[2]], p.at[ci.cwVs[1]]]
+    });
+  }
+  return out;
+}
+
+function placementsFor(id){
+  const out = [];
+  for (const k of frontier()) {
+    const p = placement(k, id);
+    if (p) out.push({ key: k, at: p.at });
+  }
+  return out;
+}
+
+function isTilePlayable(id){ return placementsFor(id).length > 0; }
+
+/* ---------- mutations ---------- */
+
+function playTile(key, tile, fromHand){
+  if (usedIds().has(tile.id)) return false;   // each of the 56 tiles exists once
+  const p = placement(key, tile.id);
+  if (!p) return false;
+  snapshot();
+  state.board[key] = { id: tile.id, at: p.at };
+  if (fromHand) {
+    const idx = state.hand.indexOf(tile.id);
+    if (idx >= 0) state.hand.splice(idx, 1);
+  }
+  ensureVisible(key);
+  persist();
+  return true;
+}
+
+// A cell with no placed edge-neighbour that could take a bridge tile
+// (two or more corners touching placed tiles).
+function isBridgeCell(key){
+  const ci = info(key);
+  if (ci.edges.some(([, , nk]) => state.board[nk])) return false;
+  return cornerHits(key) >= 2;
+}
+
+// Clockwise arrangements the initial tile may take: 3 turns when its
+// handedness is known (typed in the hand); both faces while it has never
+// passed through the hand, so it can still be matched to the table.
+function initialArrangements(key){
+  const cell = state.board[key], ci = info(key);
+  const cur = ci.cwVs.map(vk => cell.at[vk]);
+  const raw = (state.arr && state.arr[cell.id]) ? rotationsOf(cur) : arrangements(cur);
+  const out = [], seen = new Set();
+  for (const a of raw) { const k = a.join(','); if (!seen.has(k)) { seen.add(k); out.push(a); } }
+  return out;
+}
+
+// The first tile is the seed of the board: turning it changes which
+// numbers face each side, and therefore every shape built after it.
+function rotateInitial(){
+  const keys = Object.keys(state.board);
+  if (keys.length !== 1) return false;
+  const key = keys[0], cell = state.board[key], ci = info(key);
+  const list = initialArrangements(key);
+  if (list.length < 2) return false;
+  const cur = ci.cwVs.map(vk => cell.at[vk]).join(',');
+  const i = list.findIndex(a => a.join(',') === cur);
+  const next = list[(i + 1) % list.length];
+  snapshot();
+  ci.cwVs.forEach((vk, k) => { cell.at[vk] = next[k]; });
+  persist();
+  return true;
+}
+
+function removePlaced(key){
+  if (!state.board[key]) return;
+  snapshot();
+  delete state.board[key];
+  persist();
+}
+
+function resetGame(){
+  snapshot();
+  state = { board: {}, hand: [], arr: {} };
+  ui.selected = null; ui.editHand = false; ui.sheet = null;
+  persist();
+  centerOnBoard();
+}
+
+function undo(){
+  if (!history.length) { toast('Nada que deshacer'); return; }
+  state = JSON.parse(history.pop());
+  ui.selected = null; ui.sheet = null;
+  persist();
+}
+
+/* ---------- view (pan / zoom) ---------- */
+
+const view = { cx: 0, cy: 0, w: 430, h: 0 };
+
+function centerOnBoard(){
+  const keys = Object.keys(state.board);
+  const list = keys.length ? keys : frontier();
+  let sx = 0, sy = 0;
+  for (const k of list) { const c = centroidOf(k); sx += c[0]; sy += c[1]; }
+  view.cx = sx / list.length;
+  view.cy = sy / list.length;
+}
+
+function stageDims(){
+  const r = boardEl.getBoundingClientRect();
+  return { W: r.width || 390, H: r.height || 480, left: r.left || 0, top: r.top || 0 };
+}
+
+function applyViewBox(){
+  const { W, H } = stageDims();
+  view.h = view.w * H / W;
+  boardEl.setAttribute('viewBox',
+    (view.cx - view.w / 2).toFixed(2) + ' ' + (view.cy - view.h / 2).toFixed(2) + ' ' +
+    view.w.toFixed(2) + ' ' + view.h.toFixed(2));
+}
+
+function ensureVisible(key){
+  if (!view.h) return;
+  const p = centroidOf(key);
+  const m = 0.14;
+  const x0 = view.cx - view.w / 2, x1 = view.cx + view.w / 2;
+  const y0 = view.cy - view.h / 2, y1 = view.cy + view.h / 2;
+  if (p[0] < x0 + view.w * m || p[0] > x1 - view.w * m ||
+      p[1] < y0 + view.h * m || p[1] > y1 - view.h * m) {
+    view.cx = (view.cx + p[0]) / 2;
+    view.cy = (view.cy + p[1]) / 2;
+  }
+}
+
+function clamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
+
+/* ---------- DOM refs ---------- */
+
+const boardEl = document.getElementById('board');
+const statusEl = document.getElementById('status');
+const handEl = document.getElementById('hand');
+const handCountEl = document.getElementById('handcount');
+const sheetEl = document.getElementById('sheet');
+const scrimEl = document.getElementById('scrim');
+const toastEl = document.getElementById('toast');
+const btnUndo = document.getElementById('btn-undo');
+const btnEdit = document.getElementById('btn-edit');
+
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.hidden = true; }, 1900);
+}
+
+/* ---------- rendering ---------- */
+
+function numPos(key, v){
+  const p = px(v), c = centroidOf(key);
+  return [ p[0] + (c[0] - p[0]) * 0.46, p[1] + (c[1] - p[1]) * 0.46 ];
+}
+
+function renderBoard(){
+  const parts = [];
+  const fr = frontier();
+  const targets = new Map();
+  if (ui.selected) {
+    for (const p of placementsFor(ui.selected)) targets.set(p.key, p.at);
+  }
+  const picked = ui.sheet && ui.sheet.type === 'pick' ? ui.sheet.cell : null;
+
+  // tappable empty cells (dotted = bridge-only cell, no shared side)
+  for (const k of fr) {
+    const cls = 'cell-empty' +
+      (isBridgeCell(k) ? ' bridge' : '') +
+      (k === picked ? ' picked' : '');
+    parts.push('<path class="' + cls + '" data-cell="' + k + '" d="' + cellPath(info(k)) + '"/>');
+  }
+  // where the selected hand tile fits, with the numbers it would show
+  for (const k of fr) {
+    const at = targets.get(k);
+    if (!at) continue;
+    const ci = info(k);
+    parts.push('<path class="cell-target" data-cell="' + k + '" d="' + cellPath(ci) + '"/>');
+    for (const v of ci.verts) {
+      const pos = numPos(k, v);
+      parts.push('<text class="num ghost" x="' + pos[0].toFixed(1) + '" y="' + pos[1].toFixed(1) + '">' + at[vkey(v)] + '</text>');
+    }
+  }
+  // placed tiles, their numbers, pins and open edges
+  for (const k in state.board) {
+    const cell = state.board[k], ci = info(k);
+    parts.push('<path class="cell-placed" data-cell="' + k + '" d="' + cellPath(ci) + '"/>');
+    for (const v of ci.verts) {
+      const pos = numPos(k, v);
+      parts.push('<text class="num" x="' + pos[0].toFixed(1) + '" y="' + pos[1].toFixed(1) + '">' + cell.at[vkey(v)] + '</text>');
+    }
+    const c = centroidOf(k);
+    parts.push('<circle class="pin" cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + (S * 0.055).toFixed(2) + '"/>');
+    for (const [a, b, nk] of ci.edges) {
+      if (state.board[nk]) continue;
+      const p1 = px(a), p2 = px(b);
+      parts.push('<line class="open" x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) +
+        '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '"/>');
+    }
+  }
+  boardEl.innerHTML = parts.join('');
+  applyViewBox();
+}
+
+// Small triangle used in the hand and in pickers. `nums` is [top,
+// bottom-left, bottom-right] — the same order the user taps them in.
+function glyph(nums){
+  const top = [33, 5], bl = [5, 52], br = [61, 52];
+  const cy = (top[1] + bl[1] + br[1]) / 3;
+  const inset = (p) => [ p[0] + (33 - p[0]) * 0.36, p[1] + (cy - p[1]) * 0.36 ];
+  const p0 = inset(top), p1 = inset(bl), p2 = inset(br);
+  return '<svg class="glyph" viewBox="0 0 66 58" aria-hidden="true">' +
+    '<path class="g-body" d="M33 5 5 52h56Z"/>' +
+    '<circle class="g-pin" cx="33" cy="' + cy.toFixed(1) + '" r="2"/>' +
+    '<text class="g-num" x="' + p0[0].toFixed(1) + '" y="' + p0[1].toFixed(1) + '">' + nums[0] + '</text>' +
+    '<text class="g-num" x="' + p1[0].toFixed(1) + '" y="' + p1[1].toFixed(1) + '">' + nums[1] + '</text>' +
+    '<text class="g-num" x="' + p2[0].toFixed(1) + '" y="' + p2[1].toFixed(1) + '">' + nums[2] + '</text>' +
+    '</svg>';
+}
+
+function renderHand(){
+  handCountEl.textContent = state.hand.length;
+  if (!state.hand.length) {
+    handEl.innerHTML = '<div class="hand-empty">Añade tus piezas con «+ Pieza» (o «7 al azar» para una demo).</div>';
+    return;
+  }
+  const parts = [];
+  for (const id of state.hand) {
+    const t = BY_ID.get(id);
+    const arr = (state.arr && state.arr[id]) || t.nums;
+    const playable = isTilePlayable(id);
+    const cls = ['hand-tile'];
+    if (id === ui.selected) cls.push('sel');
+    if (playable) cls.push('can');
+    parts.push(
+      '<button class="' + cls.join(' ') + '" data-tile="' + id + '" aria-label="Pieza ' + arr.join(', ') + '">' +
+      glyph(arr) +
+      (playable ? '<span class="dot"></span>' : '') +
+      (ui.editHand ? '<span class="x">✕</span>' : '') +
+      '</button>');
+  }
+  handEl.innerHTML = parts.join('');
+}
+
+function statusText(){
+  const n = Object.keys(state.board).length;
+  if (ui.selected) {
+    const t = BY_ID.get(ui.selected);
+    const p = placementsFor(ui.selected).length;
+    return p ? t.nums.join('·') + ' encaja en ' + p + (p > 1 ? ' sitios' : ' sitio')
+             : t.nums.join('·') + ' no encaja en ningún sitio';
+  }
+  if (!state.hand.length) return n ? 'Añade tus piezas a la mano' : 'Añade tus piezas o empieza poniendo la primera en el tablero';
+  const playable = state.hand.filter(id => isTilePlayable(id)).length;
+  if (!n) return 'Toca una casilla para poner la primera pieza';
+  if (!playable) return 'Ninguna pieza encaja — roba del pozo';
+  return playable + ' de ' + state.hand.length + ' piezas encajan ahora';
+}
+
+function renderSheet(){
+  if (!ui.sheet) {
+    sheetEl.hidden = true;
+    scrimEl.hidden = true;
+    sheetEl.innerHTML = '';
+    return;
+  }
+  sheetEl.hidden = false;
+  scrimEl.hidden = false;
+  const s = ui.sheet;
+
+  if (s.type === 'pick') {
+    const cands = candidates(s.cell);
+    const first = emptyBoard();
+    const candBtn = (t) =>
+      '<button class="cand-btn" data-pick="' + t.id + '" aria-label="Pieza ' + t.nums.join(', ') + '">' + glyph(t.fit) + '</button>';
+    const sub = isBridgeCell(s.cell)
+      ? 'Casilla de puente: sin lado en común, entran por dos esquinas · ' + cands.length + ' candidata' + (cands.length === 1 ? '' : 's')
+      : first
+        ? 'Primera pieza: empieza quien tiene el triple más alto · ' + cands.length + ' candidatas'
+        : 'Casilla marcada en el tablero · ' + cands.length + ' candidata' + (cands.length === 1 ? '' : 's');
+    let body;
+    if (!cands.length) {
+      body = '<p class="warn">No queda en el mazo ninguna pieza que encaje ahí. Revisa la jugada anterior con ↶.</p>';
+    } else if (first) {
+      // Starting rule: the player holding the highest triple opens, so the
+      // triples come first, highest first (555 -> 000), then the rest.
+      const isTri = (t) => t.id[0] === t.id[1] && t.id[1] === t.id[2];
+      const tri = cands.filter(isTri).sort((a, b) => (a.id < b.id ? 1 : -1));
+      const rest = cands.filter(t => !isTri(t));
+      body = '<div class="cand">' +
+        '<div class="cap">Triples · empieza el más alto</div>' + tri.map(candBtn).join('') +
+        (rest.length ? '<div class="cap">Resto de piezas</div>' + rest.map(candBtn).join('') : '') +
+        '</div>';
+    } else {
+      body = '<div class="cand">' + cands.map(candBtn).join('') + '</div>';
+    }
+    sheetEl.innerHTML =
+      '<h2>¿Qué pieza acaban de poner?</h2>' +
+      '<p class="sub">' + sub + '</p>' +
+      body +
+      '<button class="close" data-act="close">Cerrar</button>';
+  }
+  else if (s.type === 'add') {
+    sheetEl.innerHTML =
+      '<h2>Añadir pieza a tu mano</h2>' +
+      '<p class="sub">Toca los tres números en el orden del dibujo: arriba, abajo-izquierda, abajo-derecha</p>' +
+      '<div class="slots">' + [0, 1, 2].map(i =>
+        '<span class="slot s' + i + (entry[i] !== undefined ? ' on' : '') + '">' + (entry[i] !== undefined ? entry[i] : '') + '</span>').join('') + '</div>' +
+      '<div class="pad">' + [0, 1, 2, 3, 4, 5].map(d =>
+        '<button class="key" data-digit="' + d + '">' + d + '</button>').join('') +
+        '<button class="key ghost" data-act="back" aria-label="Borrar">⌫</button></div>' +
+      '<button class="close" data-act="close">Cancelar</button>';
+  }
+  else if (s.type === 'placed') {
+    const cell = state.board[s.cell];
+    if (!cell) { ui.sheet = null; renderSheet(); return; }
+    const nums = BY_ID.get(cell.id).nums;
+    // Only the very first tile can be turned: it defines every later shape.
+    let spin = '';
+    if (Object.keys(state.board).length === 1) {
+      const rots = initialArrangements(s.cell);
+      if (rots.length > 1) {
+        spin = '<button class="spin" data-act="rotate">Girar ⟳</button>' +
+          '<p class="sub">Pieza inicial: al girarla cambia cómo encajan todas las demás.</p>';
+      }
+    }
+    sheetEl.innerHTML =
+      '<h2>Pieza ' + nums.join(' · ') + '</h2>' +
+      '<p class="sub">Colocada en el tablero</p>' +
+      spin +
+      '<div class="row"><button class="danger" data-act="remove">Quitar del tablero</button>' +
+      '<button class="close" data-act="close">Cerrar</button></div>';
+  }
+  else if (s.type === 'newgame') {
+    sheetEl.innerHTML =
+      '<h2>¿Empezar de cero?</h2>' +
+      '<p class="sub">Se borran el tablero y tu mano.</p>' +
+      '<div class="row"><button class="danger" data-act="reset">Sí, nueva partida</button>' +
+      '<button class="close" data-act="close">Cancelar</button></div>';
+  }
+  else if (s.type === 'help') {
+    sheetEl.innerHTML =
+      '<h2>Cómo se usa</h2>' +
+      '<ol>' +
+      '<li>Añade tus piezas a la mano tocando sus tres números en el orden del dibujo (arriba, abajo-izquierda, abajo-derecha). Ese orden fija la cara de la pieza: solo se puede girar, no girar del revés.</li>' +
+      '<li>Cuando alguien ponga una pieza en la mesa, toca la casilla vacía donde va y elige cuál de las candidatas es.</li>' +
+      '<li>Toca una pieza de tu mano: se marcan en verde las casillas donde encaja, con los números ya puestos. Toca una casilla verde para jugarla.</li>' +
+      '<li>Casillas de puntos: solo admiten una pieza por la regla de la casa (puente), sin compartir lado, coincidiendo por dos esquinas.</li>' +
+      '<li>«7 al azar» rellena la mano con siete piezas al azar para probar la app sin ir tecleando.</li>' +
+      '</ol>' +
+      '<p class="sub">La primera pieza se puede girar (toca la pieza → Girar ⟳): fija cómo encajan todas las demás. Las líneas ámbar son los lados libres. ↶ deshace. Toca una pieza puesta para quitarla. Arrastra para mover el tablero y pellizca para acercar.</p>' +
+      '<button class="close" data-act="close">Entendido</button>';
+  }
+}
+
+function render(){
+  applyViewBox();
+  renderBoard();
+  renderHand();
+  renderSheet();
+  statusEl.textContent = statusText();
+  btnUndo.disabled = history.length === 0;
+  btnEdit.textContent = ui.editHand ? 'Hecho' : 'Editar';
+}
+
+/* ---------- actions ---------- */
+
+function closeSheet(){
+  ui.sheet = null;
+  entry = [];
+}
+
+function openSheet(s){
+  ui.sheet = s;
+  render();
+}
+
+function onCellClick(key){
+  if (state.board[key]) {
+    openSheet({ type: 'placed', cell: key });
+    return;
+  }
+  if (ui.selected) {
+    const t = BY_ID.get(ui.selected);
+    if (playTile(key, t, true)) {
+      afterPlace(key);
+    } else {
+      toast('Ahí no encaja');
+    }
+    return;
+  }
+  openSheet({ type: 'pick', cell: key });
+}
+
+// After placing, go straight back to the board: no sheet pops up on its
+// own. The first tile can still be turned by tapping it (its sheet has the
+// rotate control); a transient hint points at that when it applies.
+function afterPlace(key){
+  ui.selected = null;
+  closeSheet();
+  render();
+  if (Object.keys(state.board).length === 1 && initialArrangements(key).length > 1) {
+    toast('Toca la pieza para girarla si no coincide con tu mesa');
+  }
+}
+
+// Demo helper: throw n random tiles into the hand (never ones already in
+// hand or on the board), each with a random printed face.
+function addRandomTiles(n){
+  const blocked = new Set([...state.hand, ...usedIds()]);
+  const pool = TILES.map(t => t.id).filter(id => !blocked.has(id));
+  if (!pool.length) return 0;
+  const k = Math.min(n, pool.length);
+  for (let i = 0; i < k; i++) {                 // partial shuffle → distinct ids
+    const j = i + Math.floor(Math.random() * (pool.length - i));
+    const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+  }
+  snapshot();
+  for (let i = 0; i < k; i++) {
+    const id = pool[i];
+    const opts = arrangements(BY_ID.get(id).nums);
+    state.arr[id] = opts[Math.floor(Math.random() * opts.length)];
+    state.hand.push(id);
+  }
+  state.hand.sort();
+  persist();
+  return k;
+}
+
+function finishAdd(){
+  const ord = entry.slice();   // [top, bottom-left, bottom-right], exactly as tapped
+  const id = ord.slice().sort((a, b) => a - b).join('');   // tile identity (multiset)
+  entry = [];
+  if (state.hand.includes(id)) {
+    toast('Esa pieza ya está en tu mano');
+    renderSheet();
+    return;
+  }
+  if (usedIds().has(id)) {
+    toast('Esa pieza ya está en el tablero');
+    renderSheet();
+    return;
+  }
+  snapshot();
+  state.arr[id] = ord;         // remember the printed handedness
+  state.hand.push(id);
+  state.hand.sort();
+  persist();
+  closeSheet();
+  render();
+}
+
+/* ---------- events ---------- */
+
+const drag = { moved: false };
+
+boardEl.addEventListener('click', (e) => {
+  if (drag.moved) { drag.moved = false; return; }
+  const el = e.target.closest ? e.target.closest('[data-cell]') : null;
+  if (!el) return;
+  onCellClick(el.dataset.cell);
+});
+
+handEl.addEventListener('click', (e) => {
+  const b = e.target.closest ? e.target.closest('.hand-tile') : null;
+  if (!b) return;
+  const id = b.dataset.tile;
+  if (ui.editHand) {
+    snapshot();
+    state.hand = state.hand.filter(x => x !== id);
+    persist();
+    render();
+    toast('Pieza quitada de la mano');
+    return;
+  }
+  ui.selected = (ui.selected === id) ? null : id;
+  render();
+});
+
+sheetEl.addEventListener('click', (e) => {
+  const b = e.target.closest ? e.target.closest('button') : null;
+  if (!b) return;
+  const d = b.dataset;
+  if (d.pick) {
+    const key = ui.sheet && ui.sheet.cell;
+    if (key && playTile(key, BY_ID.get(d.pick), false)) {
+      afterPlace(key);
+    }
+    return;
+  }
+  if (d.digit !== undefined) {
+    entry.push(+d.digit);
+    if (entry.length === 3) finishAdd();
+    else renderSheet();
+    return;
+  }
+  if (d.act === 'back') { entry.pop(); renderSheet(); return; }
+  if (d.act === 'close') { closeSheet(); render(); return; }
+  if (d.act === 'remove') {
+    const key = ui.sheet && ui.sheet.cell;
+    if (key) removePlaced(key);
+    closeSheet();
+    render();
+    return;
+  }
+  if (d.act === 'rotate') {
+    if (!rotateInitial()) toast('Esta pieza no cambia al girarla');
+    render();
+    return;
+  }
+  if (d.act === 'reset') {
+    resetGame();
+    closeSheet();
+    render();
+    return;
+  }
+});
+
+scrimEl.addEventListener('click', () => { closeSheet(); render(); });
+
+btnUndo.addEventListener('click', () => { undo(); render(); });
+document.getElementById('btn-center').addEventListener('click', () => { centerOnBoard(); render(); });
+document.getElementById('btn-new').addEventListener('click', () => openSheet({ type: 'newgame' }));
+document.getElementById('btn-help').addEventListener('click', () => openSheet({ type: 'help' }));
+document.getElementById('btn-add').addEventListener('click', () => { entry = []; openSheet({ type: 'add' }); });
+document.getElementById('btn-demo').addEventListener('click', () => {
+  const k = addRandomTiles(7);
+  if (!k) { toast('No quedan piezas en el mazo'); return; }
+  toast(k === 7 ? '7 piezas al azar añadidas' : k + ' piezas al azar añadidas');
+  render();
+});
+btnEdit.addEventListener('click', () => { ui.editHand = !ui.editHand; ui.selected = null; render(); });
+
+/* ---------- pan & zoom ---------- */
+
+// NOTE: no setPointerCapture here. Capturing on pointerdown retargets the
+// following `click` to the <svg> itself (not the tapped <path>), which broke
+// cell taps in real browsers. Window-level move/up listeners cover the drag.
+const ptrs = new Map();
+let pan = null, pinch = null;
+
+function dist(a, b){ return Math.hypot(a.x - b.x, a.y - b.y); }
+function anchorAt(clientX, clientY){
+  const { W, H, left, top } = stageDims();
+  return {
+    ax: view.cx - view.w / 2 + (clientX - left) * (view.w / W),
+    ay: view.cy - view.h / 2 + (clientY - top) * (view.h / H),
+    sx: (clientX - left - W / 2), sy: (clientY - top - H / 2), W, H
+  };
+}
+function zoomTo(newW, a){
+  view.w = clamp(newW, MIN_W, MAX_W);
+  view.h = view.w * a.H / a.W;
+  view.cx = a.ax - a.sx * (view.w / a.W);
+  view.cy = a.ay - a.sy * (view.h / a.H);
+  applyViewBox();
+}
+
+boardEl.addEventListener('pointerdown', (e) => {
+  if (ptrs.size === 0) drag.moved = false;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 1) {
+    pan = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy };
+    pinch = null;
+  } else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    pinch = { d: dist(a, b), w: view.w, anchor: anchorAt(mx, my) };
+    pan = null;
+  }
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const { W, H } = stageDims();
+  if (ptrs.size === 2 && pinch) {
+    const [a, b] = [...ptrs.values()];
+    drag.moved = true;
+    zoomTo(pinch.w * (pinch.d / Math.max(1, dist(a, b))), pinch.anchor);
+  } else if (ptrs.size === 1 && pan) {
+    const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+    view.cx = pan.cx - dx * (view.w / W);
+    view.cy = pan.cy - dy * (view.h / H);
+    applyViewBox();
+  }
+});
+
+function endPointer(e){
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch = null;
+  if (ptrs.size === 0) pan = null;
+}
+window.addEventListener('pointerup', endPointer);
+window.addEventListener('pointercancel', endPointer);
+
+boardEl.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const a = anchorAt(e.clientX, e.clientY);
+  zoomTo(view.w * Math.exp(e.deltaY * 0.0012), a);
+}, { passive: false });
+
+/* ---------- boot ---------- */
+
+function load(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || data.v !== STORE_V || !data.state) return false;
+    const s = data.state;
+    if (!s.board || typeof s.board !== 'object' || !Array.isArray(s.hand)) return false;
+    if (!s.arr) s.arr = {};
+    for (const k in s.board) {
+      const c = s.board[k];
+      if (!c || !BY_ID.has(c.id) || !c.at) return false;
+    }
+    if (s.hand.some(id => !BY_ID.has(id))) return false;
+    for (const id in s.arr) {
+      const a = s.arr[id];
+      if (!BY_ID.has(id) || !Array.isArray(a) || a.length !== 3 ||
+          a.some(n => !(n >= 0 && n <= 5)) ||
+          a.slice().sort().join('') !== id) return false;
+    }
+    state = s;
+    return true;
+  } catch (err) { return false; }
+}
+
+load();
+centerOnBoard();
+render();
+
+window.addEventListener('resize', () => { applyViewBox(); });
+
+/* test hook */
+window.TM = {
+  TILES, BY_ID, info, cellKey, parseKey, vkey, cellsAtVertex,
+  get state(){ return state; },
+  get ui(){ return ui; },
+  get history(){ return history; },
+  constraints, placement, frontier, candidates, placementsFor, isTilePlayable,
+  arrangements, cornerHits, cornerNumbers, isBridgeCell,
+  normCw, cwFromArr, cwOptions, rotationsOf, initialArrangements,
+  playTile, removePlaced, rotateInitial, undo, resetGame, onCellClick, render,
+  openSheet, closeSheet, centerOnBoard, addRandomTiles,
+  view
+};
+})();
+</script>
+</body>
+</html>

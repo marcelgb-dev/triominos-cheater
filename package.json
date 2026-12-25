@@ -1,0 +1,13 @@
+{
+  "name": "triominos-cheater",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Asistente para Tri-Ominos: qué piezas de tu mano encajan y dónde (app de un solo archivo HTML).",
+  "scripts": {
+    "test": "node tests/qa.js",
+    "serve": "bash scripts/serve.sh"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}
