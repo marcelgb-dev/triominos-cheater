@@ -12,8 +12,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PORT="${1:-${PORT:-8080}}"
 HOST="${HOST:-0.0.0.0}"
 
-echo "Sirviendo $ROOT en el puerto $PORT (escuchando en $HOST)"
-echo "Abre la app desde el móvil en una de estas direcciones:"
+echo "Serving $ROOT on port $PORT (bound to $HOST)"
+echo "Open the app on your phone at one of these addresses:"
 for ip in $(hostname -I 2>/dev/null || true); do
   case "$ip" in
     *:*) continue ;;          # skip IPv6

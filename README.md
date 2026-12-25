@@ -1,110 +1,108 @@
-# Dominó triangular · asistente
+# Triangular dominoes · assistant
 
-Asistente para **Tri-Ominos** (dominó triangular, 56 piezas con números 0–5 en las esquinas).
-Dice, en cada turno, **qué piezas de tu mano encajan y en qué casilla del tablero**, y lleva
-el espejo del tablero.
+Assistant for **Tri-Ominos** (triangular dominoes, 56 tiles with numbers 0–5 at the corners).
+On every turn it tells you **which tiles in your hand fit and in which board cell**, and it
+keeps the mirror of the board.
 
-Es **un solo archivo**: `index.html` (sin dependencias, sin instalación, sin red).
-Funciona en el navegador del móvil (se puede añadir a la pantalla de inicio) y en escritorio.
+It is **one single file**: `index.html` (no dependencies, no install, no network).
+Works in a phone browser (it can be added to the home screen) and on desktop.
 
 ```
-index.html              la app (HTML + CSS + JS en un archivo)
-scripts/serve.sh        servidor HTTP local para abrirla desde el móvil
-tests/qa.js             20 pruebas de reglas y UI con jsdom
-tests/browser-qa.js     humo en Chromium real (puppeteer-core)
-AGENTS.md               mapa del código, modelo de datos e invariantes para continuar
-docs/DECISIONES.md      decisiones de reglas y de interfaz, con su motivo
-docs/captura.png        captura de la app en el móvil
+index.html              the app (HTML + CSS + JS in one file)
+scripts/serve.sh        local HTTP server to open it from the phone
+tests/qa.js             20 rule + UI tests with jsdom
+tests/browser-qa.js     smoke test in real Chromium (puppeteer-core)
+AGENTS.md               code map, data model and invariants for whoever continues
+docs/DECISIONS.md       rule and UI decisions, each with its reason
+docs/capture.png        screenshot of the app on a phone
 ```
 
-## Arranque rápido
+## Quick start
 
-- **Publicada**: https://marcelgb-dev.github.io/triominos-cheater/
-- **Solo el archivo**: abre `index.html` en el navegador (móvil u ordenador). No necesita red.
-- **Servirlo al móvil**: `scripts/serve.sh` (o `npm run serve`) levanta un `http.server` de
-  Python en el puerto 8080 (admite otro: `scripts/serve.sh 9000`) y lista las direcciones de
-  la máquina para abrirlo desde el móvil en la misma red. No hay IPs guardadas en el repo.
+- **Published**: https://marcelgb-dev.github.io/triominos-cheater/
+- **Just the file**: open `index.html` in the browser (phone or desktop). No network needed.
+- **Serve it to the phone**: `scripts/serve.sh` (or `npm run serve`) starts Python's
+  `http.server` on port 8080 (any other port: `scripts/serve.sh 9000`) and lists the machine's
+  addresses to open it from a phone on the same network. No IPs are stored in the repo.
 
-## Uso
+## Usage
 
-1. **Tu mano**: «+ Pieza» y toca los tres números (0–5) de cada pieza **en el orden
-   del dibujo: arriba, abajo-izquierda, abajo-derecha**. Ese orden es la cara impresa de la
-   pieza (solo se puede girar, no dar la vuelta), así que 4‑2‑3 y 4‑3‑2 no son lo mismo. Se
-   guarda en `localStorage`, así que sobrevive a recargas.
-2. **El tablero**: cuando alguien ponga una pieza en la mesa, toca la casilla vacía (triángulo
-   discontinuo) donde va y elige cuál es de las candidatas que salen abajo. La app ya filtra por
-   los números del lado compartido y descarta las piezas gastadas. Con el tablero vacío, el
-   selector pone primero los triples, de 555 a 000 (empieza quien tiene el triple más alto).
-3. **Jugar**: toca una pieza de tu mano. Se marcan en verde las casillas donde entra, con los
-   números ya colocados; toca una casilla verde para jugarla (desaparece de la mano).
-   Las líneas ámbar son los lados libres del tablero. El punto verde en una pieza = encaja ahora.
-4. Quitar/deshacer: toca una pieza puesta para quitarla; ↶ deshace; «Editar» borra piezas de la
-   mano; ⟲ nueva partida; ◎ recentra; arrastra y pellizca (o rueda) para mover/zoom.
-   **«7 al azar»** añade 7 piezas aleatorias a la mano (para demos): nunca repite las que ya
-   tienes ni las que están en el tablero, cada una con una cara al azar, y se deshace de una vez.
-5. **Girar la pieza inicial**: al colocar una pieza no se abre ninguna ventana (si la inicial
-   se puede girar, sale un aviso pasajero). Mientras el tablero solo tenga la primera pieza,
-   toca esa pieza y pulsa «Girar ⟳». Si la pieza pasó por tu mano, solo la gira (3 posiciones, las menos si
-   hay números repetidos); si entró desde el selector y su cara no se conoce, permite las 6
-   para poder cuadrarla con la mesa. Eso cambia qué números miran a cada lado y, con ellos,
-   todas las formas que se pueden construir después.
+1. **Your hand**: "+ Tile" and tap the three numbers (0–5) of each tile **in drawing order:
+   top, bottom-left, bottom-right**. That order is the printed face of the tile (it can only be
+   turned, not flipped), so 4‑2‑3 and 4‑3‑2 are not the same. It is saved in `localStorage`, so
+   it survives reloads.
+2. **The board**: when someone plays a tile on the table, tap the empty cell (dashed triangle)
+   where it goes and pick which candidate shown below it is. The app already filters by the
+   numbers on the shared side and leaves out spent tiles. With an empty board the picker lists
+   the triples first, 555 down to 000 (whoever holds the highest triple opens).
+3. **Playing**: tap a tile in your hand. The cells where it fits light up in green with the
+   numbers already in place; tap a green cell to play it (it leaves your hand). Amber lines are
+   the open sides of the board. A green dot on a tile = it fits right now.
+4. Removing / undo: tap a placed tile to remove it; ↶ undoes; "Edit" removes tiles from the
+   hand; ⟲ new game; ◎ recenter; drag and pinch (or wheel) to move/zoom.
+   **"7 random"** adds 7 random tiles to the hand (for demos): it never repeats the tiles you
+   already hold or the ones on the board, each with a random face, and one undo removes them.
+5. **Turning the first tile**: placing a tile opens no window (if the first tile can be turned,
+   a brief hint appears). While the board holds only the first tile, tap that tile and press
+   "Turn ⟳". If the tile came through your hand it only turns (3 positions, fewer with repeated
+   numbers); if it came from the picker and its face is unknown, all 6 are allowed so you can
+   match your table. That changes which numbers face each side and, with them, every shape that
+   can be built afterwards.
 
-## Reglas que implementa
+## Rules implemented
 
-- Hay 56 piezas: combinaciones con repetición de 3 números de 0 a 5.
-- Una pieza se coloca compartiendo **un lado completo** con una pieza puesta: los **dos**
-  números de ese lado deben coincidir.
-- **Una sola cara**: la pieza es una secuencia en sentido horario (arriba → abajo-derecha →
-  abajo-izquierda) y solo se puede girar (3 rotaciones); no se puede voltear. Por eso 4‑2‑3 y
-  4‑3‑2 son piezas distintas para colocar. La cara se aprende cuando la piezas entra en tu
-  mano; mientras no se conozca (candidatas del selector, pieza inicial del selector) se
-  admiten las dos caras posibles y el selector dibuja la pieza en la orientación que encaja
-  en la casilla.
-- Si la casilla toca a **varios** vecinos, debe coincidir con todos. Si dos vecinos que solo
-  comparten una esquina tienen números distintos en esa esquina, la casilla es imposible
-  (queda sin candidatas); es un bloqueo legítimo del juego.
-- **Regla de la casa — «puente»**: una pieza también puede entrar en una casilla **sin
-  compartir ningún lado**, si coincide por **al menos dos esquinas** con piezas ya puestas
-  (cada esquina contra una pieza que solo la toca en ese punto). Las esquinas que no coinciden
-  se ignoran. Las casillas que solo admiten puente se dibujan con puntos; una pieza con un
-  único contacto de esquina no es legal. Tras colocarla, sus lados quedan como lados libres
-  normales.
-- No se puede repetir una pieza (solo hay una de cada tipo) ni colocar piezas colgando sin
-  tocar el tablero.
+- 56 tiles: 3-number combinations with repetition of values 0 to 5.
+- A tile is placed sharing **a whole side** with a placed tile: the **two** numbers on that
+  side must match.
+- **One face only**: a tile is a clockwise sequence (top → bottom-right → bottom-left) and can
+  only be turned (3 rotations); it cannot be flipped. That is why 4‑2‑3 and 4‑3‑2 are different
+  when placing. The face is learned when the tile enters your hand; while it is unknown (picker
+  candidates, first tile from the picker) both faces are accepted and the picker draws the tile
+  in the orientation that fits that cell.
+- If the cell touches **several** neighbours, it must match all of them. If two neighbours that
+  only share a corner carry different numbers at that corner, the cell is impossible (no
+  candidates); that is a legitimate block of the game.
+- **House rule — "bridge"**: a tile may also enter a cell **sharing no side**, if it matches on
+  **at least two corners** with tiles already placed (each corner against a tile that only
+  touches it at that point). Corners that do not match are ignored. Cells that only accept a
+  bridge are drawn dotted; a tile with a single corner contact is not legal. Once placed, its
+  sides become normal open sides.
+- A tile cannot be repeated (there is only one of each kind), and no tile may hang without
+  touching the board.
 
-## Pruebas
+## Tests
 
-- `tests/qa.js` — motor de reglas + flujos de UI con **jsdom** (sin navegador):
+- `tests/qa.js` — rules engine + UI flows with **jsdom** (no browser):
   ```sh
-  npm install     # instala jsdom (devDependency)
+  npm install     # installs jsdom (devDependency)
   npm test
   ```
-  Cubre: 56 piezas, casilla inicial, vecino único (6 candidatas menos gastadas), esquina de
-  hexágono (pieza forzada única), puente (dos esquinas coincidentes sin lado común; una sola
-  esquina no basta), fuzz de 400 jugadas legales con puentes comprobando consistencia,
-  teclado de añadir con duplicados/borrado, picker de casilla, resaltado verde con números,
-  girar la pieza inicial (6 giros vuelven al inicio; desaparece el control con la 2.ª pieza),
-  una sola cara (orden tecleado = cara; el espejo no encaja; con cara conocida el giro tiene
-  3 posiciones; duplicado con otro orden se rechaza y no cambia la cara), primer selector con
-  los triples delante (555→000) y el resto después, botón «7 al azar» (7 piezas distintas, sin
-  tocar las del tablero, deshacer en un paso, y aviso cuando no quedan piezas),
-  jugar desde la mano, quitar pieza, editar mano, nueva partida y persistencia.
-- `tests/browser-qa.js` — humo en **Chromium real** (layout a 390×844, teclado, jugar,
-  girar, selector, puente, zoom) con puppeteer-core:
+  Covers: 56 tiles, first cell, single neighbour (6 candidates minus spent ones), hexagon
+  corner (single forced tile), bridge (two matching corners with no shared side; one corner is
+  not enough), fuzz of 400 legal moves with bridges checking consistency, add-tile keypad with
+  duplicates/backspace, cell picker, green highlight with numbers, turning the first tile
+  (6 positions when the face is unknown, back to the start; the control disappears with the
+  2nd tile), one face (typed order = face; the mirror does not fit; a known face turns in
+  3 positions; a duplicate in another order is rejected and does not change the face), first
+  picker with the triples first (555→000) and the rest after, the "7 random" button (7 distinct
+  tiles, never the ones on the board, single undo, warning when none are left), playing from
+  the hand, removing a tile, editing the hand, new game and persistence.
+- `tests/browser-qa.js` — smoke test in **real Chromium** (390×844 layout, keypad, playing,
+  turning, picker, bridge, zoom) with puppeteer-core:
   ```sh
   npm install
-  CHROME=/ruta/a/chrome npm run qa:browser     # APP_URL=... para probar contra un servidor
+  CHROME=/path/to/chrome npm run qa:browser     # APP_URL=... to test a served copy
   ```
-  Aviso aprendido ahí: **no** usar `setPointerCapture` en `pointerdown` sobre el `<svg>`,
-  redirige el `click` al propio `<svg>` y las casillas dejan de responder.
-- `scripts/serve.sh` sirve también la carpeta del repo; no expone nada más que estos archivos.
+  Lesson learned there: **do not** use `setPointerCapture` on `pointerdown` over the `<svg>`;
+  it redirects the `click` to the `<svg>` itself and cells stop responding.
+- `scripts/serve.sh` also serves the repo folder; it exposes nothing beyond these files.
 
-## Documentación para continuar
+## Documentation for continuing
 
-- `AGENTS.md` — mapa de `index.html`, modelo de datos e invariantes, trampas, receta para
-  añadir algo.
-- `docs/DECISIONES.md` — cada decisión de regla o de interfaz y su motivo.
+- `AGENTS.md` — map of `index.html`, data model and invariants, pitfalls, recipe to add
+  something.
+- `docs/DECISIONS.md` — every rule or UI decision and its reason.
 
-## Licencia
+## License
 
-MIT — ver [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

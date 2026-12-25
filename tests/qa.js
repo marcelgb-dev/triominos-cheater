@@ -214,7 +214,7 @@ t('UI: add tile with the keypad, reject duplicates, backspace, cancel', () => {
   click(d.querySelector('#sheet [data-digit="1"]'));
   eq(T.state.hand, ['001'], 'duplicate must be rejected');
   ok(!d.getElementById('sheet').hidden, 'sheet stays open on duplicate');
-  ok(d.getElementById('toast').textContent.includes('ya está'), 'toast should warn');
+  ok(d.getElementById('toast').textContent.includes('already in your hand'), 'toast should warn');
   eq(d.querySelectorAll('#sheet .slot.on').length, 0, 'entry resets after a duplicate');
 
   click(d.querySelector('#sheet [data-digit="2"]'));
@@ -274,7 +274,7 @@ t('UI: placing the first tile opens nothing; hint only if it can turn', () => {
   b.click(b.d.querySelector('.hand-tile[data-tile="014"]'));
   b.click(b.d.querySelector('.cell-target'));
   ok(b.d.getElementById('sheet').hidden, 'no sheet after placing from the hand');
-  ok(!b.d.getElementById('toast').hidden && b.d.getElementById('toast').textContent.includes('girarla'));
+  ok(!b.d.getElementById('toast').hidden && b.d.getElementById('toast').textContent.includes('to turn it'));
   eq(b.errors, []);
 });
 
@@ -348,7 +348,7 @@ t('UI: hand tiles keep the typed order (top, bottom-left, bottom-right)', () => 
   click(d.getElementById('btn-add'));
   ['4', '3', '2'].forEach(x => click(d.querySelector('#sheet [data-digit="' + x + '"]')));
   eq(d.querySelectorAll('.hand-tile').length, 1);
-  ok(d.getElementById('toast').textContent.includes('ya está en tu mano'));
+  ok(d.getElementById('toast').textContent.includes('already in your hand'));
   eq(T.state.arr['234'], [4, 2, 3], 'chirality must not change on a duplicate');
   // delete and re-enter in the other order → face flips
   click(d.querySelector('#sheet [data-act="close"]'));
@@ -371,7 +371,7 @@ t('UI: "7 al azar" adds 7 random tiles; avoids board tiles; undoable', () => {
   ok(T.state.hand.every(id => T.BY_ID.has(id)));
   ok(T.state.hand.every(id => Array.isArray(T.state.arr[id]) && T.state.arr[id].slice().sort().join('') === id),
      'every demo tile gets a valid printed face');
-  ok(d.getElementById('toast').textContent.includes('7 piezas'));
+  ok(d.getElementById('toast').textContent.includes('7 random tiles'));
   click(d.getElementById('btn-undo'));            // one step, not seven
   eq(T.state.hand.length, 0);
 
@@ -385,7 +385,7 @@ t('UI: "7 al azar" adds 7 random tiles; avoids board tiles; undoable', () => {
   eq(new Set(T.state.hand).size, 55);
   click(d.getElementById('btn-demo'));
   eq(T.state.hand.length, 55);
-  ok(d.getElementById('toast').textContent.includes('No quedan piezas'));
+  ok(d.getElementById('toast').textContent.includes('No tiles left'));
   eq(errors, []);
 });
 
@@ -397,7 +397,7 @@ t('UI: first picker lists the triples first, highest first', () => {
   eq(ids.slice(0, 6), ['555', '444', '333', '222', '111', '000']);
   eq(ids.slice(6), T.TILES.map(t => t.id).filter(id => !(id[0] === id[1] && id[1] === id[2])));
   eq(Array.from(d.querySelectorAll('#sheet .cap')).map(c => c.textContent).length, 2);
-  ok(d.querySelector('#sheet .sub').textContent.includes('triple más alto'));
+  ok(d.querySelector('#sheet .sub').textContent.includes('highest triple'));
   // after the first tile, pickers go back to plain tile order with no captions
   click(d.querySelector('#sheet [data-pick="555"]'));
   click(d.querySelector('.cell-empty'));
@@ -421,7 +421,7 @@ t('UI: select hand tile → green targets with ghost numbers → tap to play it'
   eq(T.ui.selected, '014');
   eq(d.querySelectorAll('.cell-target').length, 4);
   eq(T.placementsFor('014').length, 4);
-  ok(d.querySelector('#status').textContent.includes('encaja en 4 sitios'));
+  ok(d.querySelector('#status').textContent.includes('fits in 4 spots'));
   ok(d.querySelectorAll('.num.ghost').length === 12, 'ghost numbers: 4 cells x 3 corners');
 
   click(d.querySelector('.cell-target'));
@@ -454,7 +454,7 @@ t('UI: hand edit mode removes tiles', () => {
   ['2', '2', '3'].forEach(x => click(d.querySelector('#sheet [data-digit="' + x + '"]')));
   eq(T.state.hand, ['223']);
   click(d.getElementById('btn-edit'));
-  eq(d.getElementById('btn-edit').textContent, 'Hecho');
+  eq(d.getElementById('btn-edit').textContent, 'Done');
   ok(d.querySelector('.hand-tile .x'), 'remove badge should appear');
   click(d.querySelector('.hand-tile'));
   eq(T.state.hand, []);
@@ -485,14 +485,14 @@ t('UI: new game resets board and hand; persistence round-trip', () => {
 
 t('status line reflects playability', () => {
   const { d, click, T } = fresh();
-  ok(d.getElementById('status').textContent.includes('Añade tus piezas'));
+  ok(d.getElementById('status').textContent.includes('Add your tiles'));
   click(d.getElementById('btn-add'));
   ['0', '1', '4'].forEach(x => click(d.querySelector('#sheet [data-digit="' + x + '"]')));
-  ok(d.getElementById('status').textContent.includes('Toca una casilla'));
+  ok(d.getElementById('status').textContent.includes('Tap a cell'));
   click(d.querySelector('.cell-empty'));
   click(d.querySelector('#sheet [data-pick="000"]'));
   // tile 014 should still fit somewhere next to 000? 000 needs pair 0-0 -> 014 has one 0 -> no
-  ok(d.getElementById('status').textContent.includes('Ninguna') || d.getElementById('status').textContent.includes('encajan'),
+  ok(d.getElementById('status').textContent.includes('No tile') || d.getElementById('status').textContent.includes('fit right now'),
      'status: ' + d.getElementById('status').textContent);
 });
 

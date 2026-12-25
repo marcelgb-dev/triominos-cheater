@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14110f">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Dominó triangular · asistente</title>
+<title>Triangular dominoes · assistant</title>
 <style>
   :root{
     --bg:#14110f; --panel:#1c1815; --panel2:#251f1a; --line:#342c25;
@@ -101,15 +101,15 @@
   <div class="brand">
     <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20H2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="15" r="1.4" fill="currentColor"/></svg>
     <div class="brandtext">
-      <h1>Dominó triangular</h1>
+      <h1>Triangular dominoes</h1>
       <p id="status">…</p>
     </div>
   </div>
   <div class="bar-actions">
-    <button id="btn-help" class="icon" aria-label="Ayuda">?</button>
-    <button id="btn-undo" class="icon" aria-label="Deshacer">↶</button>
-    <button id="btn-center" class="icon" aria-label="Centrar">◎</button>
-    <button id="btn-new" class="icon" aria-label="Nueva partida">⟲</button>
+    <button id="btn-help" class="icon" aria-label="Help">?</button>
+    <button id="btn-undo" class="icon" aria-label="Undo">↶</button>
+    <button id="btn-center" class="icon" aria-label="Center">◎</button>
+    <button id="btn-new" class="icon" aria-label="New game">⟲</button>
   </div>
 </header>
 
@@ -119,11 +119,11 @@
 
 <section id="handbar">
   <div class="hand-head">
-    <div class="hand-title">Tu mano <b id="handcount">0</b></div>
+    <div class="hand-title">Your hand <b id="handcount">0</b></div>
     <div class="hand-actions">
-      <button id="btn-edit" class="mini">Editar</button>
-      <button id="btn-demo" class="mini" aria-label="Añadir 7 piezas al azar">7 al azar</button>
-      <button id="btn-add" class="mini primary" aria-label="Añadir pieza a tu mano">+ Pieza</button>
+      <button id="btn-edit" class="mini">Edit</button>
+      <button id="btn-demo" class="mini" aria-label="Add 7 random tiles">7 random</button>
+      <button id="btn-add" class="mini primary" aria-label="Add a tile to your hand">+ Tile</button>
     </div>
   </div>
   <div id="hand" class="hand"></div>
@@ -305,7 +305,7 @@ function cwOptions(id){
   return a.join('') === b.join('') ? [a] : [a, b];
 }
 
-// House rule "puente": how many of this cell's corners touch a placed
+// House rule "bridge": how many of this cell's corners touch a placed
 // tile that is NOT an edge neighbour (cells `corner[k]` only share the
 // vertex, never a side).
 function cornerHits(key){
@@ -512,7 +512,7 @@ function resetGame(){
 }
 
 function undo(){
-  if (!history.length) { toast('Nada que deshacer'); return; }
+  if (!history.length) { toast('Nothing to undo'); return; }
   state = JSON.parse(history.pop());
   ui.selected = null; ui.sheet = null;
   persist();
@@ -652,7 +652,7 @@ function glyph(nums){
 function renderHand(){
   handCountEl.textContent = state.hand.length;
   if (!state.hand.length) {
-    handEl.innerHTML = '<div class="hand-empty">Añade tus piezas con «+ Pieza» (o «7 al azar» para una demo).</div>';
+    handEl.innerHTML = '<div class="hand-empty">Add your tiles with “+ Tile” (or “7 random” for a demo).</div>';
     return;
   }
   const parts = [];
@@ -664,7 +664,7 @@ function renderHand(){
     if (id === ui.selected) cls.push('sel');
     if (playable) cls.push('can');
     parts.push(
-      '<button class="' + cls.join(' ') + '" data-tile="' + id + '" aria-label="Pieza ' + arr.join(', ') + '">' +
+      '<button class="' + cls.join(' ') + '" data-tile="' + id + '" aria-label="Tile ' + arr.join(', ') + '">' +
       glyph(arr) +
       (playable ? '<span class="dot"></span>' : '') +
       (ui.editHand ? '<span class="x">✕</span>' : '') +
@@ -678,14 +678,14 @@ function statusText(){
   if (ui.selected) {
     const t = BY_ID.get(ui.selected);
     const p = placementsFor(ui.selected).length;
-    return p ? t.nums.join('·') + ' encaja en ' + p + (p > 1 ? ' sitios' : ' sitio')
-             : t.nums.join('·') + ' no encaja en ningún sitio';
+    return p ? t.nums.join('·') + ' fits in ' + p + (p > 1 ? ' spots' : ' spot')
+             : t.nums.join('·') + ' does not fit anywhere';
   }
-  if (!state.hand.length) return n ? 'Añade tus piezas a la mano' : 'Añade tus piezas o empieza poniendo la primera en el tablero';
+  if (!state.hand.length) return n ? 'Add your tiles to the hand' : 'Add your tiles or start by placing the first one on the board';
   const playable = state.hand.filter(id => isTilePlayable(id)).length;
-  if (!n) return 'Toca una casilla para poner la primera pieza';
-  if (!playable) return 'Ninguna pieza encaja — roba del pozo';
-  return playable + ' de ' + state.hand.length + ' piezas encajan ahora';
+  if (!n) return 'Tap a cell to place the first tile';
+  if (!playable) return 'No tile fits — draw from the well';
+  return playable + ' of ' + state.hand.length + (state.hand.length === 1 ? ' tile fits right now' : ' tiles fit right now');
 }
 
 function renderSheet(){
@@ -703,15 +703,15 @@ function renderSheet(){
     const cands = candidates(s.cell);
     const first = emptyBoard();
     const candBtn = (t) =>
-      '<button class="cand-btn" data-pick="' + t.id + '" aria-label="Pieza ' + t.nums.join(', ') + '">' + glyph(t.fit) + '</button>';
+      '<button class="cand-btn" data-pick="' + t.id + '" aria-label="Tile ' + t.nums.join(', ') + '">' + glyph(t.fit) + '</button>';
     const sub = isBridgeCell(s.cell)
-      ? 'Casilla de puente: sin lado en común, entran por dos esquinas · ' + cands.length + ' candidata' + (cands.length === 1 ? '' : 's')
+      ? 'Bridge cell: no shared side, played on two corners · ' + cands.length + ' candidate' + (cands.length === 1 ? '' : 's')
       : first
-        ? 'Primera pieza: empieza quien tiene el triple más alto · ' + cands.length + ' candidatas'
-        : 'Casilla marcada en el tablero · ' + cands.length + ' candidata' + (cands.length === 1 ? '' : 's');
+        ? 'First tile: whoever holds the highest triple opens · ' + cands.length + ' candidates'
+        : 'Cell marked on the board · ' + cands.length + ' candidate' + (cands.length === 1 ? '' : 's');
     let body;
     if (!cands.length) {
-      body = '<p class="warn">No queda en el mazo ninguna pieza que encaje ahí. Revisa la jugada anterior con ↶.</p>';
+      body = '<p class="warn">No tile left in the deck fits there. Check the previous move with ↶.</p>';
     } else if (first) {
       // Starting rule: the player holding the highest triple opens, so the
       // triples come first, highest first (555 -> 000), then the rest.
@@ -719,28 +719,28 @@ function renderSheet(){
       const tri = cands.filter(isTri).sort((a, b) => (a.id < b.id ? 1 : -1));
       const rest = cands.filter(t => !isTri(t));
       body = '<div class="cand">' +
-        '<div class="cap">Triples · empieza el más alto</div>' + tri.map(candBtn).join('') +
-        (rest.length ? '<div class="cap">Resto de piezas</div>' + rest.map(candBtn).join('') : '') +
+        '<div class="cap">Triples · highest goes first</div>' + tri.map(candBtn).join('') +
+        (rest.length ? '<div class="cap">Other tiles</div>' + rest.map(candBtn).join('') : '') +
         '</div>';
     } else {
       body = '<div class="cand">' + cands.map(candBtn).join('') + '</div>';
     }
     sheetEl.innerHTML =
-      '<h2>¿Qué pieza acaban de poner?</h2>' +
+      '<h2>Which tile was just played?</h2>' +
       '<p class="sub">' + sub + '</p>' +
       body +
-      '<button class="close" data-act="close">Cerrar</button>';
+      '<button class="close" data-act="close">Close</button>';
   }
   else if (s.type === 'add') {
     sheetEl.innerHTML =
-      '<h2>Añadir pieza a tu mano</h2>' +
-      '<p class="sub">Toca los tres números en el orden del dibujo: arriba, abajo-izquierda, abajo-derecha</p>' +
+      '<h2>Add a tile to your hand</h2>' +
+      '<p class="sub">Tap the three numbers in drawing order: top, bottom-left, bottom-right</p>' +
       '<div class="slots">' + [0, 1, 2].map(i =>
         '<span class="slot s' + i + (entry[i] !== undefined ? ' on' : '') + '">' + (entry[i] !== undefined ? entry[i] : '') + '</span>').join('') + '</div>' +
       '<div class="pad">' + [0, 1, 2, 3, 4, 5].map(d =>
         '<button class="key" data-digit="' + d + '">' + d + '</button>').join('') +
-        '<button class="key ghost" data-act="back" aria-label="Borrar">⌫</button></div>' +
-      '<button class="close" data-act="close">Cancelar</button>';
+        '<button class="key ghost" data-act="back" aria-label="Delete">⌫</button></div>' +
+      '<button class="close" data-act="close">Cancel</button>';
   }
   else if (s.type === 'placed') {
     const cell = state.board[s.cell];
@@ -751,36 +751,36 @@ function renderSheet(){
     if (Object.keys(state.board).length === 1) {
       const rots = initialArrangements(s.cell);
       if (rots.length > 1) {
-        spin = '<button class="spin" data-act="rotate">Girar ⟳</button>' +
-          '<p class="sub">Pieza inicial: al girarla cambia cómo encajan todas las demás.</p>';
+        spin = '<button class="spin" data-act="rotate">Turn ⟳</button>' +
+          '<p class="sub">First tile: turning it changes how everything else fits.</p>';
       }
     }
     sheetEl.innerHTML =
-      '<h2>Pieza ' + nums.join(' · ') + '</h2>' +
-      '<p class="sub">Colocada en el tablero</p>' +
+      '<h2>Tile ' + nums.join(' · ') + '</h2>' +
+      '<p class="sub">On the board</p>' +
       spin +
-      '<div class="row"><button class="danger" data-act="remove">Quitar del tablero</button>' +
-      '<button class="close" data-act="close">Cerrar</button></div>';
+      '<div class="row"><button class="danger" data-act="remove">Remove from board</button>' +
+      '<button class="close" data-act="close">Close</button></div>';
   }
   else if (s.type === 'newgame') {
     sheetEl.innerHTML =
-      '<h2>¿Empezar de cero?</h2>' +
-      '<p class="sub">Se borran el tablero y tu mano.</p>' +
-      '<div class="row"><button class="danger" data-act="reset">Sí, nueva partida</button>' +
-      '<button class="close" data-act="close">Cancelar</button></div>';
+      '<h2>Start over?</h2>' +
+      '<p class="sub">The board and your hand will be cleared.</p>' +
+      '<div class="row"><button class="danger" data-act="reset">Yes, new game</button>' +
+      '<button class="close" data-act="close">Cancel</button></div>';
   }
   else if (s.type === 'help') {
     sheetEl.innerHTML =
-      '<h2>Cómo se usa</h2>' +
+      '<h2>How to use</h2>' +
       '<ol>' +
-      '<li>Añade tus piezas a la mano tocando sus tres números en el orden del dibujo (arriba, abajo-izquierda, abajo-derecha). Ese orden fija la cara de la pieza: solo se puede girar, no girar del revés.</li>' +
-      '<li>Cuando alguien ponga una pieza en la mesa, toca la casilla vacía donde va y elige cuál de las candidatas es.</li>' +
-      '<li>Toca una pieza de tu mano: se marcan en verde las casillas donde encaja, con los números ya puestos. Toca una casilla verde para jugarla.</li>' +
-      '<li>Casillas de puntos: solo admiten una pieza por la regla de la casa (puente), sin compartir lado, coincidiendo por dos esquinas.</li>' +
-      '<li>«7 al azar» rellena la mano con siete piezas al azar para probar la app sin ir tecleando.</li>' +
+      '<li>Add your tiles to the hand by tapping their three numbers in drawing order (top, bottom-left, bottom-right). That order fixes the printed face of the tile: it can only be turned, never flipped over.</li>' +
+      '<li>When someone plays a tile on the table, tap the empty cell where it goes and pick which candidate it is.</li>' +
+      '<li>Tap a tile in your hand: the cells where it fits light up in green with the numbers already in place. Tap a green cell to play it.</li>' +
+      '<li>Dotted cells: they only accept a tile under the house rule (bridge), sharing no side and matching on two corners.</li>' +
+      '<li>“7 random” fills the hand with seven random tiles to try the app without typing them in.</li>' +
       '</ol>' +
-      '<p class="sub">La primera pieza se puede girar (toca la pieza → Girar ⟳): fija cómo encajan todas las demás. Las líneas ámbar son los lados libres. ↶ deshace. Toca una pieza puesta para quitarla. Arrastra para mover el tablero y pellizca para acercar.</p>' +
-      '<button class="close" data-act="close">Entendido</button>';
+      '<p class="sub">The first tile can be turned (tap the tile → Turn ⟳): it sets how everything else fits. Amber lines are open sides. ↶ undoes. Tap a placed tile to remove it. Drag to move the board and pinch to zoom.</p>' +
+      '<button class="close" data-act="close">Got it</button>';
   }
 }
 
@@ -791,7 +791,7 @@ function render(){
   renderSheet();
   statusEl.textContent = statusText();
   btnUndo.disabled = history.length === 0;
-  btnEdit.textContent = ui.editHand ? 'Hecho' : 'Editar';
+  btnEdit.textContent = ui.editHand ? 'Done' : 'Edit';
 }
 
 /* ---------- actions ---------- */
@@ -816,7 +816,7 @@ function onCellClick(key){
     if (playTile(key, t, true)) {
       afterPlace(key);
     } else {
-      toast('Ahí no encaja');
+      toast('It does not fit there');
     }
     return;
   }
@@ -831,7 +831,7 @@ function afterPlace(key){
   closeSheet();
   render();
   if (Object.keys(state.board).length === 1 && initialArrangements(key).length > 1) {
-    toast('Toca la pieza para girarla si no coincide con tu mesa');
+    toast('Tap the tile to turn it if it does not match your table');
   }
 }
 
@@ -863,12 +863,12 @@ function finishAdd(){
   const id = ord.slice().sort((a, b) => a - b).join('');   // tile identity (multiset)
   entry = [];
   if (state.hand.includes(id)) {
-    toast('Esa pieza ya está en tu mano');
+    toast('That tile is already in your hand');
     renderSheet();
     return;
   }
   if (usedIds().has(id)) {
-    toast('Esa pieza ya está en el tablero');
+    toast('That tile is already on the board');
     renderSheet();
     return;
   }
@@ -901,7 +901,7 @@ handEl.addEventListener('click', (e) => {
     state.hand = state.hand.filter(x => x !== id);
     persist();
     render();
-    toast('Pieza quitada de la mano');
+    toast('Tile removed from the hand');
     return;
   }
   ui.selected = (ui.selected === id) ? null : id;
@@ -935,7 +935,7 @@ sheetEl.addEventListener('click', (e) => {
     return;
   }
   if (d.act === 'rotate') {
-    if (!rotateInitial()) toast('Esta pieza no cambia al girarla');
+    if (!rotateInitial()) toast('This tile looks the same when turned');
     render();
     return;
   }
@@ -956,8 +956,8 @@ document.getElementById('btn-help').addEventListener('click', () => openSheet({ 
 document.getElementById('btn-add').addEventListener('click', () => { entry = []; openSheet({ type: 'add' }); });
 document.getElementById('btn-demo').addEventListener('click', () => {
   const k = addRandomTiles(7);
-  if (!k) { toast('No quedan piezas en el mazo'); return; }
-  toast(k === 7 ? '7 piezas al azar añadidas' : k + ' piezas al azar añadidas');
+  if (!k) { toast('No tiles left in the deck'); return; }
+  toast(k === 7 ? '7 random tiles added' : k + ' random tiles added');
   render();
 });
 btnEdit.addEventListener('click', () => { ui.editHand = !ui.editHand; ui.selected = null; render(); });

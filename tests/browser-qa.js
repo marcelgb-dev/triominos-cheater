@@ -2,10 +2,10 @@
  *
  *   npm install
  *   CHROME=/path/to/chrome npm run qa:browser
- *   APP_URL=http://localhost:8080/ CHROME=... npm run qa:browser   # contra un servidor
+ *   APP_URL=http://localhost:8080/ CHROME=... npm run qa:browser   # against a served copy
  *
- * Sin CHROME usa los Chrome/Chromium que encuentre en el PATH o en sus rutas típicas.
- * Comprueba lo que jsdom no puede: layout real, pulsaciones con puntero, zoom.
+ * Without CHROME it looks for Chrome/Chromium in the PATH and the usual install paths.
+ * It checks what jsdom cannot see: real layout, pointer taps and zoom.
  */
 const path = require('path');
 const fs = require('fs');
@@ -82,7 +82,7 @@ async function freshPage(browser, opts = {}) {
       toast: document.getElementById('toast').textContent,
     }));
     check('playing it leaves 1 tile, empty hand, no sheet popping up', after.placed === 1 && after.hand === 0 && after.sheetHidden, after);
-    check('a hint mentions turning the first tile', after.toast.includes('girarla'), after.toast);
+    check('a hint mentions turning the first tile', after.toast.includes('to turn it'), after.toast);
 
     // tap the placed tile -> sheet with rotate; hand-known face => 3 turns
     await page.click('.cell-placed');
@@ -164,7 +164,7 @@ async function freshPage(browser, opts = {}) {
       cands: Array.from(document.querySelectorAll('#sheet [data-pick]')).map(b => b.dataset.pick),
     }));
     check('bridge picker explains the rule and offers the matching candidates',
-      sheet.sub.includes('puente') && sheet.cands.includes('234'), sheet);
+      sheet.sub.includes('Bridge cell') && sheet.cands.includes('234'), sheet);
     await page.click('#sheet [data-pick="234"]');
     const placed = await page.evaluate(() => ({
       n: document.querySelectorAll('.cell-placed').length,
