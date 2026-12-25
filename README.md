@@ -91,3 +91,7 @@ docs/captura.png  captura de la app en el móvil
   `setPointerCapture` en `pointerdown` sobre el `<svg>`, redirige el `click` al propio `<svg>`
   y las casillas dejan de responder.
 - `scripts/serve.sh` sirve también la carpeta del repo; no expone nada más que estos archivos.
+
+## Licencia
+
+MIT — ver [LICENSE](LICENSE).
